@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levantamento Técnico — Controle de Horas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E1117;--surface:#161B22;--surface2:#1C2230;--primary:#C9A84C;--primary-dim:rgba(201,168,76,.15);--text:#E6EDF3;--text2:#8B949E;--text3:#484F58;--border:#30363D;--success:#3FB950;--success-dim:rgba(63,185,80,.12);--danger:#F85149;--danger-dim:rgba(248,81,73,.1);--warning:#D29922;--warning-dim:rgba(210,153,34,.12)}[data-theme="light"]{--bg:#F6F8FA;--surface:#FFFFFF;--surface2:#EFF1F5;--primary:#8B6914;--primary-dim:rgba(139,105,20,.1);--text:#1C2128;--text2:#57606A;--text3:#8C959F;--border:#D0D7DE;--success:#1A7F37;--success-dim:rgba(26,127,55,.1);--danger:#CF222E;--danger-dim:rgba(207,34,46,.08);--warning:#9A6700;--warning-dim:rgba(154,103,0,.1)}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+.hero{padding:60px 24px 40px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:800px;height:800px;background:radial-gradient(circle,rgba(201,168,76,.06) 0%,transparent 70%);pointer-events:none}
+.hero-badge{display:inline-block;background:var(--primary-dim);color:var(--primary);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:6px 18px;border-radius:50px;margin-bottom:20px;border:1px solid rgba(201,168,76,.2)}
+.hero h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-1px;line-height:1.2;margin-bottom:12px}
+.hero h1 .gold{color:var(--primary)}
+.hero p{color:var(--text2);font-size:15px;max-width:580px;margin:0 auto;line-height:1.7}
+.hero .context-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:24px auto 0;max-width:580px;text-align:left}
+.hero .context-box h3{font-size:14px;font-weight:700;color:var(--primary);margin-bottom:8px}
+.hero .context-box p{font-size:13px;color:var(--text2);line-height:1.6;margin:0}
+.hero .context-box ul{list-style:none;margin:10px 0 0;padding:0}
+.hero .context-box li{font-size:13px;color:var(--text2);padding:4px 0;display:flex;align-items:flex-start;gap:8px}
+.hero .context-box li::before{content:'→';color:var(--primary);font-weight:700;flex-shrink:0}
+
+.progress-wrap{max-width:720px;margin:-16px auto 0;padding:0 24px;position:relative;z-index:2}
+.progress-track{background:var(--surface);border-radius:50px;padding:12px 20px;display:flex;align-items:center;gap:14px;border:1px solid var(--border)}
+.progress-fill-wrap{flex:1;height:6px;background:var(--surface2);border-radius:50px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),#B8923A);border-radius:50px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.progress-text{font-size:12px;font-weight:600;color:var(--text2);white-space:nowrap}
+
+.save-indicator{position:fixed;top:16px;right:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;color:var(--text2);z-index:100;display:flex;align-items:center;gap:6px;transition:all .3s ease}
+.save-indicator.saving{color:var(--warning);border-color:var(--warning)}
+.save-indicator.saved{color:var(--success);border-color:var(--success)}
+.theme-toggle{position:fixed;top:16px;left:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--text2);z-index:100;transition:all .2s ease;display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px}.theme-toggle:hover{border-color:var(--primary);color:var(--primary)}
+
+.main{max-width:720px;margin:0 auto;padding:28px 24px 100px}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;transition:all .2s ease}
+.section.completed{border-color:var(--success)}
+.section-header{padding:16px 20px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;transition:background .15s ease}
+.section-header:hover{background:var(--surface2)}
+.section-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.section-info{flex:1}
+.section-title{font-size:14px;font-weight:700;color:var(--text)}
+.section-subtitle{font-size:11px;color:var(--text3);margin-top:2px}
+.section-status{font-size:11px;font-weight:600;padding:3px 10px;border-radius:50px}
+.section-chevron{color:var(--text3);font-size:12px;transition:transform .2s ease}
+.section-chevron.open{transform:rotate(180deg)}
+.section-body{padding:0 20px 20px;display:none}
+.section-body.open{display:block;animation:slideDown .25s ease}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+.question{margin-bottom:22px}.question:last-child{margin-bottom:0}
+.question-label{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.question-hint{font-size:12px;color:var(--text3);margin-bottom:10px;line-height:1.5}
+.question-required{color:var(--danger);font-size:11px;font-weight:700}
+.question-impact{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:4px;margin-left:4px}
+.impact-high{background:var(--danger-dim);color:var(--danger)}
+.impact-medium{background:var(--warning-dim);color:var(--warning)}
+
+.radio-group,.checkbox-group{display:flex;flex-direction:column;gap:6px}
+.radio-option,.checkbox-option{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s ease;background:var(--surface)}
+.radio-option:hover,.checkbox-option:hover{border-color:var(--primary);background:var(--surface2)}
+.radio-option.selected,.checkbox-option.selected{border-color:var(--primary);background:var(--primary-dim)}
+.radio-option input,.checkbox-option input{margin-top:2px;accent-color:var(--primary)}
+.option-label{font-size:13px;font-weight:500;color:var(--text)}
+
+textarea,input[type="text"],input[type="number"]{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:var(--surface2);transition:border-color .15s ease;resize:vertical}
+textarea:focus,input[type="text"]:focus,input[type="number"]:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(201,168,76,.1)}
+textarea::placeholder,input::placeholder{color:var(--text3)}
+
+.footer-actions{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:14px 24px;display:flex;justify-content:center;gap:12px;z-index:100;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+.btn{border:none;border-radius:8px;padding:12px 28px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--primary);color:var(--bg)}.btn-primary:hover{background:#D4B35A}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{border-color:var(--text3)}
+
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--success);color:#FFF;padding:14px 24px;border-radius:10px;font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;box-shadow:0 8px 24px rgba(63,185,80,.3);z-index:200;animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards}
+@keyframes toastIn{from{transform:translateX(-50%) translateY(-20px);opacity:0}}
+@keyframes toastOut{to{transform:translateX(-50%) translateY(-20px);opacity:0}}
+
+.summary-overlay{position:fixed;inset:0;background:rgba(14,17,23,.9);z-index:300;display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0}}
+.summary-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;padding:32px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.summary-section{margin-bottom:20px}
+.summary-section-title{font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.summary-item{margin-bottom:10px}
+.summary-q{font-size:12px;color:var(--text3);margin-bottom:2px}
+.summary-a{font-size:14px;color:var(--text);font-weight:500}
+.summary-a.empty{color:var(--text3);font-style:italic}
+
+@media(max-width:600px){.hero h1{font-size:24px}.section-header{padding:14px 16px}.section-body{padding:0 16px 16px}.main{padding:20px 16px 100px}.save-indicator{top:auto;bottom:70px;right:12px}.theme-toggle{top:auto;bottom:70px;left:12px}.hero .context-box{padding:16px}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-badge">Confidencial · Discovery</div>
+  <h1>Levantamento Técnico<br><span class="gold">Controle de Horas</span></h1>
+  <p>Este formulário vai nos ajudar a entender o seu cenário em detalhe para que a proposta técnica e comercial seja precisa.</p>
+
+  <div class="context-box">
+    <h3>O que já sabemos</h3>
+    <ul>
+      <li>30 a 35 colaboradores, todos em máquinas Windows da empresa</li>
+      <li>Regime de trabalho híbrido (escritório + home office)</li>
+      <li>Controle atual pelo RP — burocrático, sem trava, com sublançamento</li>
+      <li>Relatórios por cliente, colaborador, grupo econômico e valor/hora por nível</li>
+      <li>Equipe de TI com acesso remoto às máquinas</li>
+      <li>Base de clientes exportável via CSV ou XLS</li>
+    </ul>
+    <p style="margin-top:12px;font-size:12px;color:var(--text3)">As perguntas abaixo cobrem o que ainda precisamos saber. Se necessário, preencha junto com seu TI.</p>
+  </div>
+</section>
+
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">☀️ Light</button>
+<div class="save-indicator" id="saveIndicator"><span id="saveIcon">💾</span><span id="saveText">Salvo automaticamente</span></div>
+
+<div class="progress-wrap"><div class="progress-track"><span class="progress-text" id="progressText">0 de 6</span><div class="progress-fill-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><span class="progress-text" id="progressPct">0%</span></div></div>
+
+<div class="main" id="mainContent"></div>
+
+<div class="footer-actions">
+  <button class="btn btn-secondary" onclick="exportText()">📋 Copiar Respostas</button>
+  <button class="btn btn-primary" onclick="showSummary()">✓ Revisar e Enviar</button>
+</div>
+<div id="toastContainer"></div>
+<div id="summaryContainer"></div>
+
+<script>
+const S=[
+  {id:"operation",icon:"⚙️",iconBg:"var(--primary-dim)",title:"Operação e Fluxo de Trabalho",subtitle:"Como funciona o dia a dia dos colaboradores",questions:[
+    {id:"q_lock_time",label:"Após quanto tempo sem lançamento o sistema deve cobrar o registro?",hint:"Esse tempo define quando o sistema intervém — seja por notificação ou por trava de tela.",type:"radio",options:[{value:"15",label:"15 minutos"},{value:"30",label:"30 minutos"},{value:"60",label:"1 hora"},{value:"custom",label:"Quero poder configurar por perfil"}]},
+    {id:"q_pause",label:"O colaborador precisa de um botão de pausa (almoço, reunião)?",hint:"A pausa não contaria como hora trabalhada e evitaria cobranças durante o intervalo.",type:"radio",options:[{value:"yes",label:"Sim, precisa de pausa"},{value:"no",label:"Não, qualquer parada deve ser registrada"},{value:"unsure",label:"Preciso pensar sobre isso"}]},
+    {id:"q_retroactive",label:"O colaborador pode lançar horas retroativamente?",hint:"Ex: esqueceu de lançar ontem, pode lançar hoje?",impact:"medium",type:"radio",options:[{value:"no",label:"Não, só lançamento em tempo real"},{value:"yes_approval",label:"Sim, mas com aprovação do gestor"},{value:"yes_free",label:"Sim, livremente"}]},
+    {id:"q_levels_detail",label:"O valor/hora é fixo por nível ou pode variar por contrato?",hint:"Ex: Advogado Pleno cobra R$ 250/h normalmente, mas no Cliente X cobra R$ 300/h.",impact:"high",type:"radio",options:[{value:"fixed",label:"Valor fixo por nível"},{value:"per_contract",label:"Pode variar por cliente/contrato"},{value:"both",label:"Valor padrão, mas alguns contratos têm valor específico"}]},
+    {id:"q_approval_flow",label:"Os lançamentos precisam de aprovação antes de virar relatório?",hint:"Alguns escritórios exigem validação do sócio antes de faturar.",type:"radio",options:[{value:"no",label:"Não, lançou é final"},{value:"yes",label:"Sim, precisa de aprovação"},{value:"unsure",label:"Preciso avaliar"}]}
+  ]},
+  {id:"data",icon:"📊",iconBg:"var(--primary-dim)",title:"Dados e Integrações",subtitle:"Base de dados existente e sistemas atuais",questions:[
+    {id:"q_client_count",label:"Quantos clientes ativos vocês têm aproximadamente?",hint:"Para dimensionar o cadastro inicial e a importação.",type:"number",placeholder:"Ex: 50"},
+    {id:"q_export_format",label:"Em qual formato o RP exporta a base de clientes?",hint:"Usaremos para importar automaticamente no novo sistema.",type:"radio",options:[{value:"csv",label:"CSV"},{value:"xls",label:"Excel (XLS/XLSX)"},{value:"both",label:"Ambos"},{value:"unsure",label:"Preciso verificar"}]},
+    {id:"q_keep_rp",label:"O RP continuará em uso para outras funções ou será substituído?",hint:"Se continuar, pode ser necessário manter consistência entre os sistemas.",type:"radio",options:[{value:"keep",label:"Continuará em uso para outras funções"},{value:"replace",label:"O novo sistema substituirá o controle de horas do RP"},{value:"unsure",label:"Ainda não decidi"}]},
+    {id:"q_reports_extra",label:"Quais relatórios adicionais seriam úteis?",hint:"Já prevemos: horas por cliente, por colaborador, por grupo econômico e por período.",type:"textarea",placeholder:"Ex: comparativo mensal, ranking de produtividade, relatório para o cliente..."}
+  ]},
+  {id:"legal",icon:"⚖️",iconBg:"var(--primary-dim)",title:"Jurídico e Trabalhista",subtitle:"Conformidade legal e contratos de trabalho",questions:[
+    {id:"q_work_contract",label:"Os contratos de trabalho já preveem uso de ferramentas de monitoramento?",hint:"Se não, podemos incluir um Termo de Consentimento na entrega para conformidade com a LGPD.",impact:"high",type:"radio",options:[{value:"yes",label:"Sim, já há previsão contratual"},{value:"no",label:"Não, seria algo novo"},{value:"unsure",label:"Preciso verificar com o jurídico"}]},
+    {id:"q_dpo",label:"A empresa possui um encarregado de dados (DPO) ou assessoria LGPD?",hint:"Importante para a governança dos dados coletados pelo sistema.",type:"radio",options:[{value:"yes",label:"Sim"},{value:"no",label:"Não"},{value:"outsourced",label:"Temos assessoria jurídica que cuida disso"}]},
+    {id:"q_union",label:"Os colaboradores são regidos por alguma convenção coletiva específica?",hint:"Algumas convenções têm regras sobre monitoramento no trabalho.",type:"radio",options:[{value:"oab",label:"Sim, OAB / Sindicato dos Advogados"},{value:"other",label:"Sim, outra convenção"},{value:"no",label:"Não se aplica"},{value:"unsure",label:"Preciso verificar"}]}
+  ]},
+  {id:"infra",icon:"🖥️",iconBg:"var(--primary-dim)",title:"Infraestrutura e Máquinas",subtitle:"Detalhes técnicos dos computadores",questions:[
+    {id:"q_os_version",label:"Quais versões do Windows estão instaladas nas máquinas?",hint:"Precisamos garantir compatibilidade com todas as versões em uso.",impact:"high",type:"checkbox",options:[{value:"win10",label:"Windows 10"},{value:"win11",label:"Windows 11"},{value:"other",label:"Outras versões"},{value:"unsure",label:"Não sei — verificar com o TI"}]},
+    {id:"q_admin_access",label:"O TI tem acesso de administrador em todas as máquinas?",hint:"Necessário para configurar o sistema corretamente.",impact:"high",type:"radio",options:[{value:"yes",label:"Sim, em todas"},{value:"partial",label:"Sim, mas apenas em algumas"},{value:"no",label:"Não temos acesso admin"}]},
+    {id:"q_remote_tool",label:"Qual ferramenta de acesso remoto o TI utiliza?",hint:"Para eventuais configurações e suporte remoto.",type:"radio",options:[{value:"teamviewer",label:"TeamViewer"},{value:"anydesk",label:"AnyDesk"},{value:"rdp",label:"Área de Trabalho Remota (RDP)"},{value:"other",label:"Outra ferramenta"}]},
+    {id:"q_antivirus",label:"Qual antivírus ou solução de segurança está instalada?",hint:"Importante para prever compatibilidade e eventuais exceções.",impact:"medium",type:"text",placeholder:"Ex: Windows Defender, Kaspersky, Norton..."},
+    {id:"q_monitors",label:"É comum colaboradores usarem mais de um monitor?",hint:"Influencia o design da interface do sistema.",type:"radio",options:[{value:"single",label:"A maioria usa um monitor só"},{value:"dual",label:"A maioria usa dois monitores"},{value:"mixed",label:"Varia"}]}
+  ]},
+  {id:"network",icon:"🌐",iconBg:"var(--primary-dim)",title:"Conectividade e Rede",subtitle:"Como as máquinas se conectam à internet",questions:[
+    {id:"q_internet",label:"As máquinas sempre têm acesso à internet durante o expediente?",hint:"Define se o sistema precisa funcionar offline e sincronizar depois.",impact:"high",type:"radio",options:[{value:"always",label:"Sim, sempre conectados"},{value:"mostly",label:"Na maioria, mas pode haver quedas"},{value:"unreliable",label:"Não é garantido"}]},
+    {id:"q_vpn",label:"Os colaboradores em home office usam VPN?",hint:"Influencia como o sistema se comunica com o servidor.",type:"radio",options:[{value:"yes",label:"Sim, VPN obrigatória"},{value:"no",label:"Não, internet comum"},{value:"partial",label:"Alguns sim, outros não"}]},
+    {id:"q_firewall",label:"Existe firewall ou proxy corporativo restritivo?",hint:"Se houver, pode ser necessário liberar o endereço do servidor.",impact:"medium",type:"radio",options:[{value:"yes",label:"Sim"},{value:"no",label:"Não, acesso livre"},{value:"unsure",label:"Não sei — verificar com o TI"}]}
+  ]},
+  {id:"security",icon:"🔒",iconBg:"var(--primary-dim)",title:"Segurança e Permissões",subtitle:"Políticas de segurança das máquinas",questions:[
+    {id:"q_gpo",label:"As máquinas são gerenciadas por Active Directory (AD) / Group Policy?",hint:"Facilita a distribuição e proteção do sistema nas máquinas.",impact:"high",type:"radio",options:[{value:"yes",label:"Sim, usamos AD e GPO"},{value:"partial",label:"Temos AD, mas nem todas estão no domínio"},{value:"no",label:"Não, máquinas independentes"},{value:"unsure",label:"Não sei"}]},
+    {id:"q_install_policy",label:"Os colaboradores conseguem instalar ou desinstalar programas?",hint:"Importante para garantir que o sistema não seja removido sem autorização.",type:"radio",options:[{value:"no",label:"Não, só o TI"},{value:"yes",label:"Sim, têm admin local"},{value:"partial",label:"Alguns têm, outros não"}]},
+    {id:"q_task_manager",label:"Os colaboradores têm acesso ao Gerenciador de Tarefas?",hint:"Define o nível de proteção necessário para o sistema.",impact:"medium",type:"radio",options:[{value:"yes",label:"Sim, acesso total"},{value:"restricted",label:"Restrito via GPO"},{value:"unsure",label:"Não sei"}]}
+  ]}
+];
+
+const SK="controle-horas-discovery";let state={answers:{},openSections:{operation:true}};let st=null;
+function loadState(){try{const s=localStorage.getItem(SK);if(s)state.answers=JSON.parse(s).answers||{}}catch(e){}}
+function saveState(){const i=document.getElementById("saveIndicator"),ic=document.getElementById("saveIcon"),tx=document.getElementById("saveText");i.className="save-indicator saving";ic.textContent="⏳";tx.textContent="Salvando...";clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(SK,JSON.stringify({answers:state.answers,savedAt:new Date().toISOString()}));i.className="save-indicator saved";ic.textContent="✓";tx.textContent="Salvo";setTimeout(()=>{i.className="save-indicator";ic.textContent="💾";tx.textContent="Salvo automaticamente"},2000)}catch(e){ic.textContent="⚠️";tx.textContent="Erro"}},500)}
+function answer(q,v){state.answers[q]=v;saveState();render()}
+function toggleCheckbox(q,v){if(!state.answers[q])state.answers[q]=[];const a=state.answers[q],idx=a.indexOf(v);if(idx>=0)a.splice(idx,1);else a.push(v);saveState();render()}
+function toggleSection(s){state.openSections[s]=!state.openSections[s];render()}
+function gp(sec){const a=sec.questions.filter(q=>{const v=state.answers[q.id];if(Array.isArray(v))return v.length>0;return v!==undefined&&v!==""}).length;return{answered:a,total:sec.questions.length,complete:a===sec.questions.length}}
+function op(){const t=S.reduce((s,sec)=>s+sec.questions.length,0),a=S.reduce((s,sec)=>s+gp(sec).answered,0);return{answered:a,total:t,cs:S.filter(s=>gp(s).complete).length}}
+
+function render(){const main=document.getElementById("mainContent"),o=op(),pct=Math.round((o.answered/o.total)*100);document.getElementById("progressFill").style.width=pct+"%";document.getElementById("progressText").textContent=o.cs+" de "+S.length+" seções";document.getElementById("progressPct").textContent=pct+"%";let html="";
+S.forEach(sec=>{const p=gp(sec),isO=state.openSections[sec.id];
+const statusHtml=p.complete?'<span class="section-status" style="background:var(--success-dim);color:var(--success)">✓</span>':p.answered>0?'<span class="section-status" style="background:var(--warning-dim);color:var(--warning)">'+p.answered+'/'+p.total+'</span>':'<span class="section-status" style="background:var(--surface2);color:var(--text3)">'+p.total+'</span>';
+html+='<div class="section '+(p.complete?'completed':'')+'"><div class="section-header" onclick="toggleSection(\''+sec.id+'\')"><div class="section-icon" style="background:'+sec.iconBg+'">'+sec.icon+'</div><div class="section-info"><div class="section-title">'+sec.title+'</div><div class="section-subtitle">'+sec.subtitle+'</div></div>'+statusHtml+'<span class="section-chevron '+(isO?'open':'')+'">▼</span></div>';
+html+='<div class="section-body '+(isO?'open':'')+'">';
+sec.questions.forEach(q=>{html+='<div class="question"><div class="question-label">'+q.label+' <span class="question-required">*</span>';if(q.impact)html+='<span class="question-impact impact-'+q.impact+'">'+(q.impact==='high'?'Alto impacto':'Médio impacto')+'</span>';html+='</div>';if(q.hint)html+='<div class="question-hint">'+q.hint+'</div>';
+if(q.type==="radio"){html+='<div class="radio-group">';q.options.forEach(opt=>{const sel=state.answers[q.id]===opt.value;html+='<label class="radio-option '+(sel?'selected':'')+'"><input type="radio" name="'+q.id+'" '+(sel?'checked':'')+' onchange="answer(\''+q.id+'\',\''+opt.value+'\')"><div class="option-content"><div class="option-label">'+opt.label+'</div></div></label>'});html+='</div>'}
+else if(q.type==="checkbox"){html+='<div class="checkbox-group">';q.options.forEach(opt=>{const sel=(state.answers[q.id]||[]).includes(opt.value);html+='<label class="checkbox-option '+(sel?'selected':'')+'"><input type="checkbox" '+(sel?'checked':'')+' onchange="toggleCheckbox(\''+q.id+'\',\''+opt.value+'\')"><div class="option-content"><div class="option-label">'+opt.label+'</div></div></label>'});html+='</div>'}
+else if(q.type==="textarea")html+='<textarea rows="3" placeholder="'+(q.placeholder||'')+'" oninput="answer(\''+q.id+'\',this.value)">'+(state.answers[q.id]||'')+'</textarea>';
+else if(q.type==="text")html+='<input type="text" placeholder="'+(q.placeholder||'')+'" value="'+(state.answers[q.id]||'')+'" oninput="answer(\''+q.id+'\',this.value)">';
+else if(q.type==="number")html+='<input type="number" placeholder="'+(q.placeholder||'')+'" value="'+(state.answers[q.id]||'')+'" oninput="answer(\''+q.id+'\',this.value)">';
+html+='</div>'});html+='</div></div>'});main.innerHTML=html}
+
+function generateText(){let t="═══════════════════════════════════════\n  LEVANTAMENTO TÉCNICO\n  CONTROLE DE HORAS\n═══════════════════════════════════════\n\n";S.forEach(sec=>{t+="▸ "+sec.title.toUpperCase()+"\n───────────────────────────────────\n";sec.questions.forEach(q=>{const a=state.answers[q.id];let d="Não respondido";if(a!==undefined&&a!==""){if(Array.isArray(a)&&a.length>0)d=a.map(v=>{const o=q.options.find(o=>o.value===v);return o?o.label:v}).join(", ");else if(q.type==="radio"){const o=q.options.find(o=>o.value===a);d=o?o.label:a}else d=a}t+="\n"+q.label+"\n→ "+d+"\n"});t+="\n\n"});return t}
+function exportText(){const t=generateText();navigator.clipboard.writeText(t).then(()=>showToast("Respostas copiadas!")).catch(()=>{const b=new Blob([t],{type:"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="levantamento-controle-horas.txt";a.click();showToast("Arquivo baixado!")})}
+function showToast(m){document.getElementById("toastContainer").innerHTML='<div class="toast">'+m+'</div>';setTimeout(()=>document.getElementById("toastContainer").innerHTML="",3000)}
+function showSummary(){const o=op();let h='<div class="summary-overlay" onclick="if(event.target===this)closeSummary()"><div class="summary-modal"><h2 style="font-size:20px;margin-bottom:4px">Resumo das Respostas</h2><p style="font-size:13px;color:var(--text3);margin-bottom:24px">'+o.answered+' de '+o.total+' perguntas respondidas</p>';S.forEach(sec=>{h+='<div class="summary-section"><div class="summary-section-title">'+sec.icon+' '+sec.title+'</div>';sec.questions.forEach(q=>{const a=state.answers[q.id];let d="",empty=true;if(a!==undefined&&a!==""){empty=Array.isArray(a)?a.length===0:false;if(!empty){if(Array.isArray(a))d=a.map(v=>{const o=q.options.find(o=>o.value===v);return o?o.label:v}).join(", ");else if(q.type==="radio"){const o=q.options.find(o=>o.value===a);d=o?o.label:a}else d=a}}h+='<div class="summary-item"><div class="summary-q">'+q.label+'</div><div class="summary-a '+(empty||!d?'empty':'')+'">'+(d||'— Não respondido')+'</div></div>'});h+='</div>'});h+='<div style="display:flex;gap:10px;margin-top:20px"><button class="btn btn-secondary" onclick="closeSummary()" style="flex:1">← Voltar</button><button class="btn btn-primary" onclick="exportText();closeSummary()" style="flex:1">📋 Copiar Tudo</button></div></div></div>';document.getElementById("summaryContainer").innerHTML=h}
+function closeSummary(){document.getElementById("summaryContainer").innerHTML=""}
+(function(){const t=localStorage.getItem('td')||'dark';document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('themeToggle');if(b)b.innerHTML=t==='light'?'🌙 Dark':'☀️ Light'})();
+function toggleTheme(){const h=document.documentElement,isL=h.getAttribute('data-theme')==='light';const t=isL?'dark':'light';h.setAttribute('data-theme',t);document.getElementById('themeToggle').innerHTML=t==='light'?'🌙 Dark':'☀️ Light';localStorage.setItem('td',t)}
+loadState();render();
+</script>
+</body>
+</html>
